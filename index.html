@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=none">
+    <title>Cobra Zone 3D - International Cyber Neon Edition</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; touch-action: none; }
+        body { background: #010402; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; overflow: hidden; color: #fff; width: 100vw; height: 100vh; }
+        
+        #sky-glow { position: absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index: 5; mix-blend-mode: screen; transition: background 2s; }
+        
+        #hub-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #051a0b 0%, #000200 100%);
+            z-index: 100; display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 30px 15px;
+        }
+        h1.title { font-size: 40px; color: #00ff66; text-shadow: 0 0 25px rgba(0,255,102,0.7); text-transform: uppercase; font-weight: 900; margin-bottom: 5px; text-align: center; letter-spacing: 1px; }
+        .subtitle { color: #4e7553; font-weight: bold; font-size: 11px; margin-bottom: 25px; text-transform: uppercase; letter-spacing: 3px; }
+        
+        .setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; width: 100%; max-width: 950px; margin-bottom: 35px; }
+        .panel { background: rgba(5, 20, 10, 0.95); border: 2px solid #00ff66; padding: 18px; border-radius: 16px; box-shadow: 0 0 20px rgba(0,255,102,0.15); }
+        .panel h3 { font-size: 12px; margin-bottom: 12px; color: #00ffcc; border-bottom: 1px solid rgba(0,255,204,0.2); padding-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .opt-grid { display: flex; gap: 10px; flex-wrap: wrap; }
+        .card { background: #081a0d; padding: 12px; border-radius: 10px; font-size: 12px; cursor: pointer; border: 2px solid transparent; flex: 1; min-width: 120px; text-align: center; color: #a9dfbf; transition: all 0.25s ease; }
+        .card:hover { background: #0d2b15; border-color: rgba(0,255,102,0.3); }
+        .card.active { border-color: #00ffcc; background: #052610; font-weight: bold; color: #fff; box-shadow: 0 0 15px rgba(0,255,204,0.4); }
+        
+        .btn-mega { background: linear-gradient(135deg, #ff2a55, #b51734); color: #fff; border: none; padding: 18px 65px; font-size: 18px; font-weight: bold; border-radius: 35px; cursor: pointer; box-shadow: 0 8px 25px rgba(233,69,96,0.6); transition: all 0.2s ease; text-transform: uppercase; letter-spacing: 1px; }
+        .btn-mega:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(233,69,96,0.8); }
+        .btn-mega:active { transform: translateY(1px); }
+
+        #hud-dashboard {
+            position: absolute; top: 12px; left: 12px; z-index: 10;
+            background: rgba(2, 8, 3, 0.95); padding: 14px 20px; border-radius: 14px;
+            border: 2px solid #00ffcc; font-size: 13px; font-weight: bold; display: none; line-height: 1.7; box-shadow: 0 5px 15px rgba(0,0,0,0.6);
+        }
+        #hud-dashboard span { color: #00ff66; text-shadow: 0 0 5px rgba(0,255,102,0.3); }
+
+        #kill-feed-ticker { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; flex-direction: column; gap: 6px; text-align: center; pointer-events: none; }
+        .feed-msg { background: rgba(255,42,85,0.9); color: #fff; padding: 6px 18px; border-radius: 25px; font-size: 12px; font-weight: bold; box-shadow: 0 4px 12px rgba(255,42,85,0.4); animation: fadeOutUp 2.5s forwards; }
+
+        #leaderboard-box {
+            position: absolute; top: 12px; right: 12px; z-index: 10;
+            background: rgba(2, 8, 3, 0.95); padding: 14px 18px; border-radius: 14px;
+            border: 2px solid #00ffcc; font-size: 12px; display: none; min-width: 180px; box-shadow: 0 5px 15px rgba(0,0,0,0.6);
+        }
+        #leaderboard-box h4 { color: #00ffcc; text-align: center; margin-bottom: 8px; text-transform: uppercase; border-bottom: 1px solid rgba(0,255,204,0.2); font-weight: 800; letter-spacing: 1px; }
+        .leaderboard-row { display: flex; justify-content: space-between; margin: 4px 0; color: #a9dfbf; }
+        .leaderboard-row.player-row { color: #00ff66; font-weight: bold; text-shadow: 0 0 8px rgba(0,255,102,0.6); }
+
+        #xp-bar-container {
+            position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+            width: 45%; min-width: 250px; height: 16px; background: rgba(0,0,0,0.8);
+            border: 2px solid #07210d; border-radius: 8px; z-index: 10; display: none; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        #xp-progress { width: 0%; height: 100%; background: linear-gradient(90deg, #00ff head, #00ff66, #00ffcc); transition: width 0.25s ease; }
+        #xp-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 9px; font-weight: bold; color: #fff; text-shadow: 1px 1px 2px #000; letter-spacing: 0.5px; }
+        
+        #kill-cam-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(1, 4, 2, 0.98); z-index: 110; display: none;
+            flex-direction: column; justify-content: center; align-items: center; padding: 20px;
+        }
+        .report-box { background: #030f05; border: 2px solid #ff2a55; padding: 25px; border-radius: 16px; max-width: 450px; width: 100%; font-size: 14px; line-height: 1.9; margin-bottom: 30px; box-shadow: 0 0 25px rgba(255,42,85,0.2); }
+
+        #radar-minimap {
+            position: absolute; bottom: 25px; right: 145px; width: 115px; height: 115px;
+            background: rgba(2, 8, 3, 0.9); border: 2px solid #00ffcc; border-radius: 12px;
+            z-index: 10; display: none; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+        #radar-canvas { width: 100%; height: 100%; }
+
+        canvas { display: block; width: 100vw; height: 100vh; }
+
+        #mobile-joystick-zone {
+            position: absolute; bottom: 35px; left: 35px; width: 115px; height: 115px;
+            background: rgba(255, 255, 255, 0.03); border: 2.5px solid rgba(0, 255, 204, 0.4);
+            border-radius: 50%; z-index: 99; display: none; justify-content: center; align-items: center; box-shadow: inset 0 0 15px rgba(0,255,204,0.1);
+        }
+        #joystick-knob { width: 48px; height: 48px; background: radial-gradient(circle, #00ffcc 0%, #024224 100%); border-radius: 50%; border: 2px solid #fff; pointer-events: none; box-shadow: 0 0 12px rgba(0,255,204,0.5); }
+        
+        #action-boost-trigger {
+            position: absolute; bottom: 45px; right: 35px; display: none;
+            width: 85px; height: 85px; background: radial-gradient(circle, #ff2a55, #8a0c20);
+            border-radius: 50%; z-index: 99; justify-content: center; align-items: center;
+            font-weight: bold; font-size: 13px; border: 2.5px solid #fff; box-shadow: 0 0 20px rgba(233,69,96,0.7);
+            letter-spacing: 0.5px;
+        }
+        
+        .hidden { display: none !important; }
+        @keyframes fadeOutUp { 0% { opacity: 1; transform: translateY(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-25px); } }
+    </style>
+</head>
+<body>
+
+    <div id="sky-glow"></div>
+
+    <div id="hub-screen">
+        <h1 class="title">🐍 Cobra Zone 3D</h1>
+        <p class="subtitle">International Cyber Neon Edition</p>
+        
+        <div class="setup-grid">
+            <div class="panel">
+                <h3>1. Choose Cobra Class Breed</h3>
+                <div class="opt-grid">
+                    <div class="card active" id="c-tank" onclick="setWormClass('tank')">🛡️ King Cobra<br><small>Heavy Armor / Thick</small></div>
+                    <div class="card" id="c-speed" onclick="setWormClass('speed')">⚡ Desert Viper<br><small>Agile / Rapid Rush</small></div>
+                    <div class="card" id="c-assassin" onclick="setWormClass('assassin')">🗡️ Black Mamba<br><small>Maximum Velocity</small></div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Active Venom Mutation</h3>
+                <div class="opt-grid">
+                    <div class="card active" id="s-magnet" onclick="setActiveSkill('magnet')">🧲 Magnetic Field</div>
+                    <div class="card" id="s-dash" onclick="setActiveSkill('dash')">🚀 Overdrive Nitro</div>
+                    <div class="card" id="s-shield" onclick="setActiveSkill('shield')">🛡️ Kinetic Shield</div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>3. Tactical Cobra Cam Skin</h3>
+                <div class="opt-grid">
+                    <div class="card active" id="sk-neon" onclick="setSkin('neon')">🟢 Matrix Neon</div>
+                    <div class="card" id="sk-gold" onclick="setSkin('gold')">👑 Royal Gold</div>
+                    <div class="card" id="sk-lava" onclick="setSkin('lava')">🔥 Magma Core</div>
+                </div>
+            </div>
+        </div>
+        <button class="btn-mega" onclick="launchMegaArena()">ENTER MASSIVE ARENA</button>
+    </div>
+
+    <div id="hud-dashboard">
+        <div>Mass Status: <span id="h-mass">100</span></div>
+        <div>Total Kills: <span id="h-kills" style="color:#ff2a55;">0</span></div>
+        <div>Gold Bounty: <span id="h-coins" style="color:#ffcc00;">0</span></div>
+        <div>Cobra Rank: <span id="h-level" style="color:#00ffcc;">1</span></div>
+    </div>
+
+    <div id="kill-feed-ticker"></div>
+
+    <div id="leaderboard-box">
+        <h4>🏆 Top Core Cobras</h4>
+        <div id="leaderboard-rows"></div>
+    </div>
+
+    <div id="radar-minimap">
+        <canvas id="radar-canvas"></canvas>
+    </div>
+
+    <div id="xp-bar-container">
+        <div id="xp-progress"></div>
+        <div id="xp-text">XP: 0 / 100</div>
+    </div>
+
+    <div id="kill-cam-overlay">
+        <h2 style="color:#ff2a55; font-size:34px; margin-bottom:15px; font-weight:900; text-shadow:0 0 15px rgba(255,42,85,0.4)">COBRA CRASHED</h2>
+        <div class="report-box" id="report-content">Processing telemetry...</div>
+        <button class="btn-mega" onclick="location.reload()">RESPAWN HERO COBRA</button>
+    </div>
+
+    <div id="mobile-joystick-zone"><div id="joystick-knob"></div></div>
+    <div id="action-boost-trigger">BOOST</div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const radarCanvas = document.getElementById("radar-canvas");
+        const radarCtx = radarCanvas.getContext("2d");
+
+        function resize() { 
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            radarCanvas.width = 110; radarCanvas.height = 110;
+        }
+        window.addEventListener('resize', resize); resize();
+
+        const ARENA_SIZE = 3000;
+        let isRunning = false;
+        let cfgClass = "tank", cfgSkill = "magnet", cfgSkin = "neon";
+
+        let coinsCollected = 0, totalKills = 0, playerLevel = 1, playerXP = 0, nextLevelXP = 120;
+        let joystickActive = false; let joystickStart = { x: 0, y: 0 };
+        let mousePos = { x: window.innerWidth/2, y: window.innerHeight/2 };
+        let gameTimeClock = 0;
+
+        // Internationalized Cyber Neon Vector Food Registry Engine
+        const MASTER_FOOD_REGISTRY = [
+            { type: "neon_apple", mass: 12, score: 10, coreColor: "#ff3355", glowColor: "rgba(255,51,85,0.5)", shape: "circle", innerRadius: 4 },
+            { type: "cyber_cherry", mass: 8, score: 6, coreColor: "#ff00ff", glowColor: "rgba(255,0,255,0.5)", shape: "double_pulse", innerRadius: 3 },
+            { type: "plasma_orange", mass: 16, score: 14, coreColor: "#ff9900", glowColor: "rgba(255,153,0,0.5)", shape: "starburst", innerRadius: 5 },
+            { type: "quantum_banana", mass: 10, score: 8, coreColor: "#ffff00", glowColor: "rgba(255,255,0,0.5)", shape: "arc_crescent", innerRadius: 3 },
+            { type: "volatile_melon", mass: 26, score: 25, coreColor: "#00ff66", glowColor: "rgba(0,255,102,0.6)", shape: "polygon_matrix", explosive: true, innerRadius: 8 },
+            { type: "bounty_coin", mass: 6, score: 40, coreColor: "#ffcc00", glowColor: "rgba(255,204,0,0.6)", shape: "gold_hex", isCoin: true, innerRadius: 5 }
+        ];
+
+        let foods = []; let entities = []; let customParticles = []; let hero; let isBoosting = false;
+
+        function setWormClass(cl) { cfgClass = cl; document.querySelectorAll('[id^="c-"]').forEach(el=>el.classList.remove('active')); document.getElementById('c-'+cl).classList.add('active'); }
+        function setActiveSkill(sk) { cfgSkill = sk; document.querySelectorAll('[id^="s-"]').forEach(el=>el.classList.remove('active')); document.getElementById('s-'+sk).classList.add('active'); }
+        function setSkin(sk) { cfgSkin = sk; document.querySelectorAll('[id^="sk-"]').forEach(el=>el.classList.remove('active')); document.getElementById('sk-'+sk).classList.add('active'); }
+
+        function triggerKillFeed(msg) {
+            const feed = document.getElementById("kill-feed-ticker");
+            const ticker = document.createElement("div"); ticker.className = "feed-msg"; ticker.innerText = msg;
+            feed.appendChild(ticker); setTimeout(() => ticker.remove(), 2500);
+        }
+
+        function createExplosionEffect(ex, ey, color, count=12) {
+            for(let i=0; i<count; i++) {
+                customParticles.push({
+                    x: ex, y: ey,
+                    vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8,
+                    radius: Math.random() * 4 + 1.5, color: color, alpha: 1, life: 35
+                });
+            }
+        }
+
+        function spawnFoodElement(cx, cy, explicitTemplate) {
+            let base = explicitTemplate || MASTER_FOOD_REGISTRY[Math.floor(Math.random() * MASTER_FOOD_REGISTRY.length)];
+            return {
+                x: cx !== undefined ? cx : Math.random() * ARENA_SIZE,
+                y: cy !== undefined ? cy : Math.random() * ARENA_SIZE,
+                type: base.type, mass: base.mass, score: base.score, isCoin: !!base.isCoin,
+                coreColor: base.coreColor, glowColor: base.glowColor, shape: base.shape,
+                explosive: !!base.explosive, innerRadius: base.innerRadius, size: base.explosive ? 16 : 10, pulsePhase: Math.random() * Math.PI
+            };
+        }
+
+        function launchMegaArena() {
+            document.getElementById("hub-screen").classList.add("hidden");
+            document.getElementById("hud-dashboard").style.display = "block";
+            document.getElementById("leaderboard-box").style.display = "block";
+            document.getElementById("xp-bar-container").style.display = "block";
+            document.getElementById("radar-minimap").style.display = "block";
+            document.getElementById("mobile-joystick-zone").style.display = "flex";
+            document.getElementById("action-boost-trigger").style.display = "flex";
+
+            let hRad = 17, hSpd = 2.6, hBst = 5.2;
+            if(cfgClass === "speed") { hRad = 15; hSpd = 3.6; hBst = 6.2; }
+            if(cfgClass === "assassin") { hRad = 14; hSpd = 4.2; hBst = 7.3; }
+
+            let bodyColor = "#00ff66";
+            if(cfgSkin === "gold") bodyColor = "#ffd700";
+            if(cfgSkin === "lava") bodyColor = "#ff4500";
+
+            hero = {
+                id: 0, name: "You (Cobra)", x: ARENA_SIZE/2, y: ARENA_SIZE/2, radius: hRad,
+                baseSpeed: hSpd, boostSpeed: hBst, speed: hSpd, angle: 0, score: 120,
+                segments: [], dead: false, color: bodyColor
+            };
+            for(let i=0; i<42; i++) hero.segments.push({x: hero.x, y: hero.y});
+            for(let i=0; i<320; i++) foods.push(spawnFoodElement());
+
+            let botNames = ["CyberVenom", "NeonCommander", "Nexus_X", "GlitchFang", "QuantumSlayer", "AlphaViper", "OmegaHelix"];
+            let botColors = ["#ff3333", "#ff00ff", "#00ffff", "#ffff00", "#ff6600", "#a020f0", "#1bf5cb"];
+            for(let i=1; i<=7; i++) {
+                let rx = Math.random()*ARENA_SIZE; let ry = Math.random()*ARENA_SIZE;
+                let bot = {
+                    id: i, name: botNames[i-1], x: rx, y: ry, radius: 15,
+                    speed: 2.4, angle: Math.random()*Math.PI*2, score: Math.floor(Math.random()*160+120),
+                    segments: [], dead: false, color: botColors[i-1]
+                };
+                for(let j=0; j<42; j++) bot.segments.push({x: rx, y: ry});
+                entities.push(bot);
+            }
+
+            window.addEventListener('mousemove', (e) => { if(!joystickActive) { mousePos.x = e.clientX; mousePos.y = e.clientY; } });
+            window.addEventListener('mousedown', (e) => { if(e.clientX > window.innerWidth / 2) isBoosting = true; });
+            window.addEventListener('mouseup', () => { isBoosting = false; });
+            
+            const joyZone = document.getElementById("mobile-joystick-zone");
+            const joyKnob = document.getElementById("joystick-knob");
+
+            function handleJoyStart(e) {
+                joystickActive = true;
+                let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const rect = joyZone.getBoundingClientRect();
+                joystickStart = { x: rect.left + rect.width/2, y: rect.top + rect.height/2 };
+            }
+
+            function handleJoyMove(e) {
+                if (!joystickActive) return;
+                let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                let dx = clientX - joystickStart.x; let dy = clientY - joystickStart.y;
+                let dist = Math.sqrt(dx*dx + dy*dy);
+                if (dist > 42) { dx = (dx / dist) * 42; dy = (dy / dist) * 42; }
+                joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+                hero.angle = Math.atan2(dy, dx);
+            }
+
+            joyZone.addEventListener('touchstart', handleJoyStart);
+            window.addEventListener('touchmove', (e) => {
+                if(!joystickActive) return;
+                for(let t of e.touches) { if(t.clientX < window.innerWidth / 2) handleJoyMove(t); }
+            });
+            window.addEventListener('touchend', () => { joystickActive = false; joyKnob.style.transform = `translate(0px, 0px)`; });
+
+            const boostBtn = document.getElementById("action-boost-trigger");
+            boostBtn.addEventListener('touchstart', (e) => { e.preventDefault(); isBoosting = true; });
+            boostBtn.addEventListener('touchend', (e) => { e.preventDefault(); isBoosting = false; });
+
+            isRunning = true;
+        }
+
+        function calculateXP(val) {
+            playerXP += val;
+            if(playerXP >= nextLevelXP) { playerXP -= nextLevelXP; playerLevel++; nextLevelXP = Math.floor(nextLevelXP * 1.5); triggerKillFeed("🌟 Level Up! Rank " + playerLevel); }
+            document.getElementById("h-level").innerText = playerLevel;
+            document.getElementById("xp-text").innerText = `XP: ${playerXP} / ${nextLevelXP}`;
+            document.getElementById("xp-progress").style.width = `${(playerXP / nextLevelXP) * 100}%`;
+        }
+
+        function renderDynamicRadar() {
+            radarCtx.clearRect(0, 0, 110, 110);
+            let hx = (hero.x / ARENA_SIZE) * 110; let hy = (hero.y / ARENA_SIZE) * 110;
+            radarCtx.beginPath(); radarCtx.arc(hx, hy, 3.5, 0, Math.PI*2); radarCtx.fillStyle = "#00ffcc"; radarCtx.fill();
+            
+            entities.forEach(bot => {
+                if(bot.dead) return;
+                let bx = (bot.x / ARENA_SIZE) * 110; let by = (bot.y / ARENA_SIZE) * 110;
+                radarCtx.beginPath(); radarCtx.arc(bx, by, 2.5, 0, Math.PI*2); radarCtx.fillStyle = "#ff2a55"; radarCtx.fill();
+            });
+        }
+
+        function handleSystemCycleUpdate() {
+            gameTimeClock++;
+            const sky = document.getElementById("sky-glow");
+            let cycle = gameTimeClock % 2400;
+            if(cycle < 800) sky.style.background = "rgba(0, 0, 0, 0)"; 
+            else if(cycle < 1600) sky.style.background = "rgba(10, 3, 35, 0.3)"; 
+            else sky.style.background = "rgba(4, 2, 20, 0.55)"; 
+        }
+
+        function runEngineUpdate() {
+            if(!isRunning || !hero || hero.dead) return;
+
+            handleSystemCycleUpdate();
+
+            let targetSpeed = isBoosting ? hero.boostSpeed : hero.baseSpeed;
+            if(cfgSkill === "dash" && isBoosting) targetSpeed *= 1.35;
+            hero.speed = targetSpeed;
+
+            if(!joystickActive) {
+                let tx = mousePos.x - window.innerWidth/2; let ty = mousePos.y - window.innerHeight/2;
+                if(Math.abs(tx) > 5 || Math.abs(ty) > 5) hero.angle = Math.atan2(ty, tx);
+            }
+
+            hero.x += Math.cos(hero.angle) * hero.speed; hero.y += Math.sin(hero.angle) * hero.speed;
+
+            if(hero.x <= 0 || hero.x >= ARENA_SIZE || hero.y <= 0 || hero.y >= ARENA_SIZE) { triggerKillGameOver("The Grid Energy Barrier"); return; }
+
+            hero.segments.unshift({x: hero.x, y: hero.y});
+            while(hero.segments.length > Math.floor(40 + hero.score / 18)) hero.segments.pop();
+            document.getElementById("h-mass").innerText = Math.floor(hero.score);
+
+            for(let i = customParticles.length-1; i >= 0; i--) {
+                let p = customParticles[i]; p.x += p.vx; p.y += p.vy; p.life--; p.alpha = p.life / 35;
+                if(p.life <= 0) customParticles.splice(i, 1);
+            }
+
+            entities.forEach(bot => {
+                if(bot.dead) return;
+                if(Math.random() < 0.03) bot.angle += (Math.random() - 0.5) * 2.5;
+                bot.x += Math.cos(bot.angle) * bot.speed; bot.y += Math.sin(bot.angle) * bot.speed;
+                if(bot.x <= 50 || bot.x >= ARENA_SIZE-50 || bot.y <= 50 || bot.y >= ARENA_SIZE-50) { bot.angle += Math.PI; }
+                bot.segments.unshift({x: bot.x, y: bot.y});
+                while(bot.segments.length > Math.floor(40 + bot.score / 18)) bot.segments.pop();
+            });
+
+            // Update Food Pulse Animations and Attraction Mechanics
+            foods.forEach(f => {
+                f.pulsePhase += 0.06;
+                if(cfgSkill === "magnet") {
+                    let distance = Math.sqrt((hero.x - f.x)**2 + (hero.y - f.y)**2);
+                    if(distance < 150) { f.x += (hero.x - f.x) * 0.22; f.y += (hero.y - f.y) * 0.22; }
+                }
+            });
+
+            let components = [hero, ...entities];
+            components.forEach(snake => {
+                if(snake.dead) return;
+                for(let i = foods.length-1; i >= 0; i--) {
+                    let f = foods[i];
+                    let dist = Math.sqrt((snake.x - f.x)**2 + (snake.y - f.y)**2);
+                    if(dist < snake.radius + f.size + 4) {
+                        snake.score += f.mass * 0.45;
+                        createExplosionEffect(f.x, f.y, f.coreColor, 6);
+
+                        if(snake.id === 0) {
+                            if(f.isCoin) { coinsCollected++; document.getElementById("h-coins").innerText = coinsCollected; }
+                            if(f.explosive) { triggerKillFeed("💥 Volatile Melon Plasma Burst!"); createExplosionEffect(f.x, f.y, "#00ff66", 25); }
+                            calculateXP(f.score);
+                        }
+                        foods.splice(i, 1); foods.push(spawnFoodElement());
+                    }
+                }
+            });
+
+            entities.forEach(bot => {
+                if(bot.dead) return;
+                bot.segments.forEach((seg, idx) => {
+                    if(idx > 4) {
+                        let d = Math.sqrt((hero.x - seg.x)**2 + (hero.y - seg.y)**2);
+                        if(d < hero.radius + bot.radius - 2) {
+                            if(cfgSkill === "shield") {
+                                hero.x -= Math.cos(hero.angle) * 55; hero.y -= Math.sin(hero.angle) * 55;
+                                triggerKillFeed("🛡️ Kinetic Shield Deflected Crash!");
+                            } else { triggerKillGameOver(bot.name); }
+                        }
+                    }
+                });
+
+                hero.segments.forEach((seg, idx) => {
+                    if(idx > 4) {
+                        let d = Math.sqrt((bot.x - seg.x)**2 + (bot.y - seg.y)**2);
+                        if(d < bot.radius + hero.radius - 2) {
+                            bot.dead = true; totalKills++;
+                            document.getElementById("h-kills").innerText = totalKills;
+                            triggerKillFeed(`☠️ Decimated Enemy: ${bot.name}`);
+                            calculateXP(230);
+                            createExplosionEffect(bot.x, bot.y, bot.color, 35);
+                            
+                            for(let k=0; k<10; k++) foods.push(spawnFoodElement(bot.x + (Math.random()-0.5)*100, bot.y + (Math.random()-0.5)*100));
+                            setTimeout(() => { bot.dead = false; bot.score = 130; bot.x = Math.random()*ARENA_SIZE; bot.y = Math.random()*ARENA_SIZE; }, 5000);
+                        }
+                    }
+                });
+            });
+
+            if(gameTimeClock % 25 === 0) {
+                let list = [hero, ...entities].filter(w => !w.dead).sort((a, b) => b.score - a.score);
+                let html = ""; list.slice(0, 5).forEach((w, idx) => {
+                    html += `<div class="leaderboard-row ${w.id===0?'player-row':''}"><span>${idx+1}. ${w.name}</span><span>${Math.floor(w.score)}</span></div>`;
+                });
+                document.getElementById("leaderboard-rows").innerHTML = html;
+                renderDynamicRadar();
+            }
+        }
+
+        function triggerKillGameOver(killer) {
+            hero.dead = true; isRunning = false;
+            document.getElementById("kill-cam-overlay").style.display = "flex";
+            document.getElementById("report-content").innerHTML = `
+                💥 <b>Core Link Severed By:</b> <span style="color:#ff2a55; font-weight:bold;">${killer}</span><br>
+                💀 <b>Data Kills Liquidated:</b> ${totalKills}<br>
+                🪙 <b>Cyber Coins Extracted:</b> <span style="color:#ffcc00; font-weight:bold;">${coinsCollected} Crypto</span><br>
+                ⭐ <b>Terminal Node Rank:</b> Level ${playerLevel} (Mass: ${Math.floor(hero.score)})
+            `;
+        }
+
+        // Custom Vector Draw Engine for Advanced AI-Glow Fruits
+        function drawCyberNeonFood(ctx, f) {
+            ctx.save();
+            let pulseFactor = 1 + Math.sin(f.pulsePhase) * 0.15;
+            let currentRad = f.innerRadius * pulseFactor;
+
+            // Generate Outer Matrix Core Shadow Glow Effect
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = f.coreColor;
+
+            if (f.shape === "circle") {
+                // Neon Apple Vector Architecture
+                ctx.fillStyle = f.coreColor;
+                ctx.beginPath(); ctx.arc(f.x, f.y, currentRad + 2, 0, Math.PI * 2); ctx.fill();
+                // Core Aura Center Light
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath(); ctx.arc(f.x - 2, f.y - 2, currentRad * 0.4, 0, Math.PI * 2); ctx.fill();
+            } 
+            else if (f.shape === "double_pulse") {
+                // Cyber Cherry Vector Double Node Geometry
+                ctx.fillStyle = f.coreColor;
+                ctx.beginPath(); ctx.arc(f.x - 4, f.y + 2, currentRad, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(f.x + 4, f.y - 2, currentRad, 0, Math.PI * 2); ctx.fill();
+                // Stem Connections
+                ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(f.x - 4, f.y); ctx.quadraticCurveTo(f.x, f.y - 8, f.x + 2, f.y - 10); ctx.stroke();
+            } 
+            else if (f.shape === "starburst") {
+                // Plasma Orange Segmented Crosshair Geometry
+                ctx.strokeStyle = f.coreColor; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(f.x, f.y, currentRad + 3, 0, Math.PI * 2); ctx.stroke();
+                ctx.fillStyle = f.coreColor;
+                ctx.beginPath(); ctx.arc(f.x, f.y, currentRad * 0.5, 0, Math.PI * 2); ctx.fill();
+            } 
+            else if (f.shape === "arc_crescent") {
+                // Quantum Banana Laser Crescent Design
+                ctx.strokeStyle = f.coreColor; ctx.lineWidth = 3; ctx.lineCap = "round";
+                ctx.beginPath(); ctx.arc(f.x, f.y, currentRad + 2, 0.2, Math.PI - 0.4); ctx.stroke();
+            } 
+            else if (f.shape === "polygon_matrix") {
+                // Volatile Heavy Melon Core Grid Polygon
+                ctx.strokeStyle = f.coreColor; ctx.lineWidth = 2;
+                ctx.fillStyle = "rgba(0, 255, 102, 0.25)";
+                ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    let angle = (Math.PI * 2 / 6) * i + f.pulsePhase * 0.5;
+                    let xO = f.x + Math.cos(angle) * (currentRad + 4);
+                    let yO = f.y + Math.sin(angle) * (currentRad + 4);
+                    if (i === 0) ctx.moveTo(xO, yO); else ctx.lineTo(xO, yO);
+                }
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+            } 
+            else if (f.shape === "gold_hex") {
+                // Hexagonal Crypto Bounty Token Geometry
+                ctx.strokeStyle = f.coreColor; ctx.lineWidth = 2.5;
+                ctx.fillStyle = "rgba(255, 204, 0, 0.15)";
+                ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    let angle = (Math.PI * 2 / 6) * i;
+                    let xO = f.x + Math.cos(angle) * (currentRad + 2);
+                    let yO = f.y + Math.sin(angle) * (currentRad + 2);
+                    if (i === 0) ctx.moveTo(xO, yO); else ctx.lineTo(xO, yO);
+                }
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawGraphics() {
+            ctx.fillStyle = "#010602"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            if(!isRunning || !hero) return;
+
+            let cX = canvas.width/2 - hero.x; let cY = canvas.height/2 - hero.y;
+            ctx.save(); ctx.translate(cX, cY);
+
+            ctx.strokeStyle = "#041407"; ctx.lineWidth = 1.5;
+            for(let x=0; x<=ARENA_SIZE; x+=70) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,ARENA_SIZE); ctx.stroke(); }
+            for(let y=0; y<=ARENA_SIZE; y+=70) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(ARENA_SIZE,y); ctx.stroke(); }
+
+            ctx.strokeStyle = "#00ffcc"; ctx.lineWidth = 12; ctx.strokeRect(0,0, ARENA_SIZE, ARENA_SIZE);
+
+            // Draw Cyber Neon Dynamic Fruits Matrix Array
+            foods.forEach(f => { drawCyberNeonFood(ctx, f); });
+
+            customParticles.forEach(p => {
+                ctx.fillStyle = p.color; ctx.globalAlpha = p.alpha;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI*2); ctx.fill();
+            });
+            ctx.globalAlpha = 1.0;
+
+            [hero, ...entities].forEach(snake => {
+                if(snake.dead) return;
+                snake.segments.forEach((s) => {
+                    ctx.fillStyle = snake.color; ctx.beginPath(); ctx.arc(s.x, s.y, snake.radius, 0, Math.PI*2); ctx.fill();
+                });
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath(); ctx.arc(snake.x + Math.cos(snake.angle+0.35)*snake.radius, snake.y + Math.sin(snake.angle+0.35)*snake.radius, 3.5, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(snake.x + Math.cos(snake.angle-0.35)*snake.radius, snake.y + Math.sin(snake.angle-0.35)*snake.radius, 3.5, 0, Math.PI*2); ctx.fill();
+            });
+
+            ctx.restore();
+        }
+
+        function mainLoopEngine() { runEngineUpdate(); drawGraphics(); requestAnimationFrame(mainLoopEngine); }
+        mainLoopEngine();
+    </script>
+</body>
+</html>
